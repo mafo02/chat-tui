@@ -16,6 +16,7 @@ A terminal-native, general-purpose conversational AI client. Chat TUI is a durab
 - [ADR-001: Modular monolith](docs/decisions/ADR-001-modular-monolith.md)
 - [ADR-002: Provider abstraction](docs/decisions/ADR-002-provider-abstraction.md)
 - [Roadmap](docs/delivery/roadmap.md)
+- [SPEC-001: First working conversation](docs/specifications/SPEC-001-first-working-conversation.md)
 - [Codex guidance](AGENTS.md)
 
 This is an early design foundation. Validate exact dependency versions and interfaces during the first engineering milestone.
