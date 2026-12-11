@@ -5,14 +5,9 @@ Deliver milestones as coherent, testable vertical slices.
 ## M1: First working conversation
 **Outcome:** launch, create a conversation, send a message, receive a streamed response, quit, restart, and resume.
 
-Candidate work:
-1. Toolchain, Makefile, repository conventions, and four-platform CI.
-2. Domain entities and application interfaces.
-3. SQLite repositories and migration runner.
-4. Full-screen Bubble Tea shell.
-5. OpenAI Responses streaming adapter.
-6. Conversation orchestration, cancellation, and incremental persistence.
-7. Response rendering and conversation scrolling.
+Implementation is specified in [SPEC-001: First working conversation](../specifications/SPEC-001-first-working-conversation.md). It defines the user experience, domain and persistence requirements, provider streaming contract, recovery behaviour, tests, and acceptance criteria.
+
+The implementation sequence in SPEC-001 is the starting plan. Codex may propose adjustments after inspecting the repository, provided material changes are explained.
 
 **Definition of done:** create/resume conversations; persist user messages before submission and assistant output incrementally; restore after restart; preserve partial output on failure/cancellation; tests and cross-platform builds pass.
 
