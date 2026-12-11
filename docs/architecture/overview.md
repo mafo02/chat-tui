@@ -40,7 +40,7 @@ SQLite is the initial local store. Model more than a flat string list:
 - Summaries independent of original messages.
 - Provider response IDs and opaque metadata where needed.
 
-A preliminary schema includes conversations, branches, messages, message parts, attachments, tool calls/results, citations, profiles, tags, conversation tags, context summaries, provider state, and schema migrations. Use migrations and transactional writes. Evaluate WAL and foreign-key enforcement. Store attachment bytes outside SQLite using SHA-256 content-addressed paths.
+M1 persists only conversations and messages, plus the migration tool's version table. The SQLite repositories are exposed through application-owned repository and unit-of-work interfaces; application/domain code does not depend on SQLite types. Migrations and message/activity updates are transactional. The pure-Go modernc driver enables foreign keys and a 5-second busy timeout on every connection and uses WAL for file databases. Add later tables only with their corresponding feature migrations. Store future attachment bytes outside SQLite using SHA-256 content-addressed paths.
 
 ## Context strategy
 1. Include standing profile instructions and explicitly selected context.
@@ -73,7 +73,7 @@ Define approved path scope and permission UX before enabling tools.
 Validate MIME type and size, compute SHA-256, store outside SQLite, and extract text where applicable. Initial targets: PNG, JPEG, WebP, PDF, TXT, Markdown, DOCX, CSV, JSON, and source code. Provider adapters determine how content is transmitted.
 
 ## Technology direction
-Go; Bubble Tea, Bubbles, Lip Gloss, Glamour; OpenAI Go SDK; SQLite via a pure-Go driver where practical; TOML; MCP Go SDK; `slog`; SQL migrations; SQLite FTS5. Validate exact versions and compatibility before locking dependencies.
+Go; Bubble Tea, Bubbles, Lip Gloss, Glamour; OpenAI Go SDK; SQLite via a pure-Go driver where practical; TOML; MCP Go SDK; `slog`; SQL migrations; SQLite FTS5. The validated M1 direct dependency versions are recorded in `go.mod` and README.
 
 ## Platforms and runtime
 Targets: macOS arm64 (primary), macOS amd64, Linux amd64, Linux arm64. Maintain one Go module/source tree; use OS-specific code only for integrations. CI cross-compiles all four.
