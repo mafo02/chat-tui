@@ -11,13 +11,21 @@ A terminal-native, general-purpose conversational AI client. Chat TUI is a durab
 
 ## Development status
 
+<<<<<<< Updated upstream
 M1.1 Bootstrap is complete. M1.2 Domain and persistence is in progress. Conversation browsing, provider access, and durable history are delivered incrementally across the remaining M1 milestones.
+=======
+M1.1 Bootstrap establishes the Go command, configuration, logging, TUI shell, and CI checks. M1.2 adds application-owned conversation/message types, transactional SQLite repositories, versioned migrations, and startup recovery of interrupted assistant messages. The current TUI is still a bootstrap screen; conversation browsing, application orchestration, and provider access are later M1 slices.
+>>>>>>> Stashed changes
 
 The TUI is intended to start without provider credentials. Once sending is implemented, a missing API key will prevent sending only; it will not block startup or local history browsing. M1 credentials belong in macOS Keychain or Linux Secret Service where available, with OPENAI_API_KEY as the headless fallback. Keys are never stored in TOML or SQLite.
 
 ## Validated dependency baseline
 
+<<<<<<< Updated upstream
 The M1 direct dependency versions are pinned in go.mod. Bootstrap validates the Bubble Tea v2, Bubbles v2, Lip Gloss v2, and Glamour v2 stack together, and uses the pure-Go SQLite driver to keep target builds CGo-free.
+=======
+The M1 direct dependency versions are pinned in [`go.mod`](go.mod). Bootstrap validated the Bubble Tea v2, Bubbles v2, Lip Gloss v2, and Glamour v2 stack together. Persistence uses the pure-Go SQLite driver and Goose SQL migrations to keep target builds CGo-free. File databases use WAL, foreign keys on every connection, and a 5-second busy timeout.
+>>>>>>> Stashed changes
 
 | Component | Version |
 |---|---:|
