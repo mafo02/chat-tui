@@ -2,7 +2,7 @@
 
 - **Status:** Ready for implementation
 - **Milestone:** M1
-- **Version:** 1.0
+- **Version:** 1.1
 - **Date:** 2026-12-11
 
 ## 1. Purpose
@@ -44,14 +44,12 @@ Do not create placeholder implementations for these features merely to make the 
 
 ### 3.1 First launch
 
-1. Resolve the application data directory using platform conventions.
-2. Create the directory with owner-only permissions where supported.
+1. Load configuration and resolve the application data directory using platform conventions.
+2. Create the data directory with owner-only permissions where supported.
 3. Open or create the SQLite database and apply pending migrations.
-4. Load configuration.
-5. Resolve credentials.
-6. Start the full-screen TUI.
+4. Start the full-screen TUI regardless of whether provider credentials are available.
 
-If credentials are absent, explain how to configure an OpenAI API key and exit cleanly or offer a documented setup path. Never display a blank screen or panic.
+Credential lookup is deferred until the user attempts to send a message. Missing credentials must not prevent startup, browsing existing conversations, or reading history. When sending is attempted without a credential, show actionable setup guidance and keep the conversation intact. Never display a blank screen or panic.
 
 ### 3.2 Main screen
 
@@ -153,7 +151,7 @@ Define application-owned domain types. Avoid using SQLite rows or OpenAI SDK typ
 - Monotonic sequence/order within the conversation.
 - Role: user or assistant.
 - Text content for M1.
-- Status: complete for user messages; streaming, completed, cancelled, failed, or interrupted for assistant messages.
+- Status: `completed` for user messages; `streaming`, `completed`, `cancelled`, `failed`, or `interrupted` for assistant messages.
 - Created and updated timestamps.
 - Optional provider response ID and safe error metadata.
 
@@ -167,6 +165,14 @@ Keep the model extensible for future typed message parts, tool activity, citatio
 - Assistant partial content is retained when a turn is cancelled, fails, or is interrupted.
 - A conversation's updated/last-activity timestamp changes when a message is added or updated.
 - Provider identifiers are metadata, not primary domain identifiers.
+- Preserve original messages as the source of truth.
+
+## 5.1 M1 context handling
+
+- Send the entire conversation history in chronological order with each new user turn.
+- Do not summarize, automatically truncate, or compact context in M1.
+- Preserve original messages unchanged.
+- If the provider rejects the request because the context exceeds its window, retain the user message, show an actionable context-window error, and mark the assistant message `failed`. Do not silently drop history or retry with altered context.
 
 ## 6. Persistence
 
@@ -254,10 +260,10 @@ M1 supports an OpenAI API key only.
 
 Credential resolution order:
 
-1. Explicit environment variable, e.g. OPENAI_API_KEY.
-2. Platform credential store, if the credential-store implementation is available and configured.
+1. macOS Keychain on macOS, or Secret Service on Linux when available and configured.
+2. Environment variable `OPENAI_API_KEY` as the fallback, including headless environments where a platform secret service is unavailable.
 
-The exact credential-store library and Linux fallback are implementation choices to validate. If no credential is found, show a clear setup message. Never persist credentials in TOML, SQLite, logs, or exported conversation data.
+If no credential is found, sending is blocked with clear setup guidance; startup and history browsing remain available. Never persist credentials in TOML, SQLite, logs, or exported conversation data. The exact credential-store libraries and behavior when Linux Secret Service is unavailable remain implementation choices to validate.
 
 ChatGPT OAuth is not part of M1. Do not read or reuse Codex's local authentication files or call undocumented endpoints.
 
@@ -398,8 +404,8 @@ Codex should inspect the repository and propose a concise plan before making bro
 1. **Bootstrap:** Go module, command entry point, configuration, logging, Makefile, CI matrix.
 2. **Domain:** conversation/message types, statuses, validation, unit tests.
 3. **Persistence:** SQLite connection, migration runner, repositories, persistence tests.
-4. **Application use case:** create/list/open conversation, submit turn, stream event orchestration, cancellation.
-5. **Provider:** OpenAI Responses adapter and adapter tests.
+4. **Application use case:** create/list/open conversation and implement submit-turn, stream-event orchestration, and cancellation against a deterministic fake provider; test success and abnormal stream outcomes.
+5. **Provider:** OpenAI Responses adapter and adapter tests; replace the fake provider only after the application contract and orchestration are covered.
 6. **TUI shell:** full-screen layout, composer, transcript, empty/loading/error states.
 7. **Integration:** connect TUI to application use cases, incremental rendering and persistence.
 8. **Recovery and polish:** interrupted stream reconciliation, graceful shutdown, keyboard help, platform builds.
@@ -412,6 +418,8 @@ M1 is complete only when all of the following are true:
 
 - [ ] Application launches in a full-screen terminal UI on macOS arm64.
 - [ ] Application creates its data directory and SQLite database automatically.
+- [ ] Application starts and existing conversations remain browsable when no OpenAI API key is configured.
+- [ ] Attempting to send without credentials shows actionable configuration guidance without losing the user message.
 - [ ] User can create a conversation and submit a non-empty text message.
 - [ ] User message is committed before the provider request starts.
 - [ ] OpenAI response text appears incrementally while streaming.
@@ -420,6 +428,8 @@ M1 is complete only when all of the following are true:
 - [ ] Cancellation preserves partial content and marks the assistant message cancelled.
 - [ ] Provider failure preserves the user message and any partial assistant output.
 - [ ] Relaunch restores conversations and their messages in correct order.
+- [ ] Each request includes the full chronological conversation history; no automatic summarization, truncation, or compaction occurs in M1.
+- [ ] Context-window errors are shown explicitly and do not cause history to be discarded or altered.
 - [ ] Stale streaming messages are reconciled as interrupted on startup.
 - [ ] UI remains responsive while streaming.
 - [ ] Credentials and conversation contents are not leaked into logs.
@@ -431,14 +441,21 @@ M1 is complete only when all of the following are true:
 
 These are intentionally delegated to implementation investigation, provided the requirements above are met:
 
-- Exact Bubble Tea ecosystem versions and APIs.
-- Exact SQLite driver and migration library.
-- Exact Go version supported by local M1 and CI environments.
-- Exact TOML library and configuration filename.
-- Exact Keychain and Linux secret-store implementation.
+- Exact Keychain and Linux Secret Service libraries and behavior when the secret service is unavailable.
 - Exact model default.
 - Exact conversation picker and new-conversation shortcuts.
 - Exact Markdown rendering strategy and fallback.
 - Exact persistence flush size threshold in addition to the 250 ms target.
 
 Any decision that materially changes product behaviour or accepted architecture should be brought back for review and recorded in an ADR when appropriate.
+
+## 17. Approved implementation refinements
+
+- Implement a deterministic fake provider and application orchestration before integrating the OpenAI provider.
+- Keep the TUI independent of provider SDK types and packages.
+- Use one shared Go module and source tree; avoid CGo where practical.
+- Validate the Go toolchain and dependency versions together, confirm Bubble Tea v2 compatibility across the Charm components, and record exact validated pins in `go.mod` and project documentation.
+- Bootstrap validation pins Go 1.27.5, Bubble Tea v2.3.0, Bubbles v2.2.2, Glamour v2.0.1, Lip Gloss v2.1.1, OpenAI Go SDK v4.4.0, modernc SQLite v1.64.0, Goose v3.30.2, and go-toml v2.4.3. The same direct versions are recorded in `go.mod` and README.
+- The optional configuration file is `config.toml` in the platform configuration directory; `CHAT_TUI_CONFIG` can override its path. Configuration keys and environment overrides are documented in README.
+- Implement in small, testable increments. Run tests and cross-compilation before declaring M1 complete.
+- Do not implement speculative future functionality or placeholder packages for out-of-scope features.
